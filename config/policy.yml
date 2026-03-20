@@ -1,0 +1,44 @@
+# Snyk Signal Policy Configuration
+# Controls what gets flagged as BLOCK vs WARN vs ACCEPT
+
+rules:
+  block:
+    - severity: critical
+      description: "Block all critical severity findings"
+    - severity: high
+      fix_available: true
+      description: "Block high severity findings when a fix is available"
+
+  warn:
+    - severity: high
+      fix_available: false
+      description: "Warn on high severity findings with no fix yet"
+    - severity: medium
+      description: "Warn on all medium severity findings"
+
+  accept:
+    - severity: low
+      description: "Accept low severity findings (track, don't block)"
+
+# Service criticality tiers — map your repo folders/names here
+service_criticality:
+  tier1:
+    - "api"
+    - "auth"
+    - "payment"
+    - "billing"
+  tier2:
+    - "worker"
+    - "scheduler"
+    - "backend"
+  tier3:
+    - "frontend"
+    - "admin"
+    - "internal"
+
+# Risk score weights (must sum to 1.0)
+scoring_weights:
+  severity: 0.45
+  fix_available: 0.25
+  service_criticality: 0.20
+  exploit_maturity: 0.10

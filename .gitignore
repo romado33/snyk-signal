@@ -1,0 +1,16 @@
+.env
+__pycache__/
+*.pyc
+*.pyo
+out/
+*.egg-info/
+.venv/
+node_modules/
+.pytest_cache/
+htmlcov/
+.coverage
+dist/
+build/
+*.egg
+.mypy_cache/
+target-app/.venv/

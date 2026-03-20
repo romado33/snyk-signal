@@ -1,0 +1,123 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "SnykCode",
+          "semanticVersion": "1.0.0",
+          "rules": [
+            {
+              "id": "python/SqlInjection",
+              "shortDescription": { "text": "SQL Injection" },
+              "fullDescription": { "text": "User-controlled data is used directly in a SQL query without sanitization, allowing an attacker to manipulate database queries." },
+              "helpUri": "https://snyk.io/security-rules/python/SqlInjection",
+              "help": { "text": "Use parameterized queries or an ORM instead of string formatting. Replace cursor.execute(f\"SELECT ... '{q}'\") with cursor.execute(\"SELECT ... ?\", (q,))." },
+              "properties": { "tags": ["security", "high", "sql-injection"] }
+            },
+            {
+              "id": "python/CommandInjection",
+              "shortDescription": { "text": "Command Injection" },
+              "fullDescription": { "text": "User-supplied input is passed to subprocess without sanitization. An attacker can execute arbitrary OS commands." },
+              "helpUri": "https://snyk.io/security-rules/python/CommandInjection",
+              "help": { "text": "Never pass user input to shell=True. Use subprocess with a list of arguments and shell=False. Validate and whitelist any command input." },
+              "properties": { "tags": ["security", "critical", "injection"] }
+            },
+            {
+              "id": "python/InsecureDeserialization",
+              "shortDescription": { "text": "Insecure Deserialization" },
+              "fullDescription": { "text": "Data from an untrusted source is deserialized using pickle. Attackers can craft payloads that execute arbitrary code during deserialization." },
+              "helpUri": "https://snyk.io/security-rules/python/InsecureDeserialization",
+              "help": { "text": "Never use pickle.loads() on data from user input or external sources. Use a safe format like JSON for untrusted data exchange." },
+              "properties": { "tags": ["security", "critical", "deserialization"] }
+            },
+            {
+              "id": "python/PathTraversal",
+              "shortDescription": { "text": "Path Traversal" },
+              "fullDescription": { "text": "User-controlled data is used to construct a file path without sanitization, allowing traversal outside the intended directory." },
+              "helpUri": "https://snyk.io/security-rules/python/PathTraversal",
+              "help": { "text": "Validate and sanitize file paths. Use os.path.realpath() and verify the resolved path starts with the expected base directory." },
+              "properties": { "tags": ["security", "high", "path-traversal"] }
+            },
+            {
+              "id": "python/HardcodedSecret",
+              "shortDescription": { "text": "Hardcoded Secret / Credential" },
+              "fullDescription": { "text": "A secret or credential is hardcoded in source code. This may be committed to version control, exposing it to unauthorized parties." },
+              "helpUri": "https://snyk.io/security-rules/python/HardcodedSecret",
+              "help": { "text": "Store secrets in environment variables or a secrets manager (e.g., AWS Secrets Manager, HashiCorp Vault). Never commit secrets to source control." },
+              "properties": { "tags": ["security", "medium", "secrets"] }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "python/SqlInjection",
+          "level": "error",
+          "message": { "text": "Unsanitized user input from request.args flows into SQL query via string interpolation. An attacker can modify the query logic." },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "app.py" },
+                "region": { "startLine": 23, "startColumn": 5 }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "python/CommandInjection",
+          "level": "error",
+          "message": { "text": "User-controlled 'cmd' parameter from request.args is passed directly to subprocess.check_output with shell=True." },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "app.py" },
+                "region": { "startLine": 31, "startColumn": 14 }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "python/InsecureDeserialization",
+          "level": "error",
+          "message": { "text": "pickle.loads() is called with raw HTTP request body data. A crafted pickle payload can execute arbitrary code on the server." },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "app.py" },
+                "region": { "startLine": 39, "startColumn": 11 }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "python/PathTraversal",
+          "level": "error",
+          "message": { "text": "The user_id parameter is used in os.path.join() without validation. An attacker can use '../' sequences to read arbitrary files." },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "app.py" },
+                "region": { "startLine": 46, "startColumn": 12 }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "python/HardcodedSecret",
+          "level": "warning",
+          "message": { "text": "A string that appears to be a hardcoded secret key is assigned to SECRET_KEY. Secrets committed to source control are accessible to anyone with repo access." },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "app.py" },
+                "region": { "startLine": 13, "startColumn": 1 }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

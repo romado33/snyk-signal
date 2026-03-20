@@ -1,0 +1,111 @@
+{
+  "name": "Snyk Signal — Daily Security Report",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * 1-5"
+            }
+          ]
+        }
+      },
+      "name": "Daily Trigger (9am weekdays)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "position": [240, 300],
+      "id": "node-schedule"
+    },
+    {
+      "parameters": {
+        "url": "http://api:8000/api/summary",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "name": "Fetch Risk Summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [460, 300],
+      "id": "node-fetch-summary"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $json.summary.blocked }}",
+              "operation": "larger",
+              "value2": 0
+            }
+          ]
+        }
+      },
+      "name": "Has BLOCK Findings?",
+      "type": "n8n-nodes-base.if",
+      "position": [680, 300],
+      "id": "node-if-blocked"
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $input.first().json.summary;\nconst top5 = $input.first().json.top5 || [];\nconst project = $input.first().json.project;\nconst time = $input.first().json.scanned_at;\n\nconst top5Lines = top5.slice(0, 3).map((f, i) =>\n  `${i+1}. *${f.title}* — ${f.severity.toUpperCase()} (Risk: ${f.risk_score}) — ${f.fix_available ? '✅ Fix available' : '❌ No fix yet'}`\n).join('\\n');\n\nreturn [{\n  json: {\n    text: [\n      `🔴 *Snyk Signal Alert — ${project}*`,\n      ``,\n      `*${s.blocked} BLOCK-level ${s.blocked === 1 ? 'finding' : 'findings'} detected.*`,\n      `Critical: ${s.critical} | High: ${s.high} | Medium: ${s.medium} | Low: ${s.low}`,\n      `Fix available on ${s.fix_available_count} of ${s.total} findings.`,\n      ``,\n      `*Top findings:*`,\n      top5Lines,\n      ``,\n      `📊 View dashboard: http://localhost:8000`,\n      `📄 Exec summary: http://localhost:8000/api/download/exec_summary.md`,\n    ].join('\\n')\n  }\n}];\n"
+      },
+      "name": "Format Alert Message",
+      "type": "n8n-nodes-base.code",
+      "position": [900, 200],
+      "id": "node-format-alert"
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $input.first().json.summary;\nconst project = $input.first().json.project;\n\nreturn [{\n  json: {\n    text: [\n      `✅ *Snyk Signal — Daily Report: ${project}*`,\n      `No BLOCK-level findings. Posture is healthy.`,\n      `Total: ${s.total} | Warnings: ${s.warned} | Accepted: ${s.accepted}`,\n      `📊 Dashboard: http://localhost:8000`,\n    ].join('\\n')\n  }\n}];\n"
+      },
+      "name": "Format OK Message",
+      "type": "n8n-nodes-base.code",
+      "position": [900, 400],
+      "id": "node-format-ok"
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "webhookUri": "={{ $env.SLACK_WEBHOOK_URL }}",
+        "text": "={{ $json.text }}"
+      },
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.slack",
+      "position": [1120, 200],
+      "id": "node-slack"
+    },
+    {
+      "parameters": {
+        "url": "http://api:8000/api/report",
+        "options": {}
+      },
+      "name": "Regenerate Reports",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [1120, 400],
+      "id": "node-regen"
+    }
+  ],
+  "connections": {
+    "Daily Trigger (9am weekdays)": {
+      "main": [[{ "node": "Fetch Risk Summary", "type": "main", "index": 0 }]]
+    },
+    "Fetch Risk Summary": {
+      "main": [[{ "node": "Has BLOCK Findings?", "type": "main", "index": 0 }]]
+    },
+    "Has BLOCK Findings?": {
+      "main": [
+        [{ "node": "Format Alert Message", "type": "main", "index": 0 }],
+        [{ "node": "Format OK Message", "type": "main", "index": 0 }]
+      ]
+    },
+    "Format Alert Message": {
+      "main": [[{ "node": "Post to Slack", "type": "main", "index": 0 }]]
+    },
+    "Format OK Message": {
+      "main": [[{ "node": "Regenerate Reports", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {}
+}

@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Snyk Signal — Security Dashboard</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface2: #1c2128;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #848d97;
+      --accent: #4d9de0;
+      --snyk-purple: #8250df;
+      --critical: #f85149;
+      --high: #e3702e;
+      --medium: #d29922;
+      --low: #3fb950;
+      --info: #58a6ff;
+      --block: #f85149;
+      --warn: #d29922;
+      --accept: #3fb950;
+      --radius: 8px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .logo-icon {
+      width: 32px;
+      height: 32px;
+      background: var(--snyk-purple);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .project-label {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    #scan-time {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .btn {
+      background: var(--snyk-purple);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      padding: 8px 16px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: opacity 0.15s;
+    }
+
+    .btn:hover { opacity: 0.85; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-sm {
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    /* ── Layout ── */
+    .container {
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    /* ── Summary Cards ── */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      text-align: center;
+    }
+
+    .card .value {
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 1.1;
+      margin-bottom: 4px;
+    }
+
+    .card .label {
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .card.critical .value { color: var(--critical); }
+    .card.high .value     { color: var(--high); }
+    .card.medium .value   { color: var(--medium); }
+    .card.low .value      { color: var(--low); }
+    .card.block .value    { color: var(--block); }
+    .card.warn .value     { color: var(--warn); }
+    .card.accept .value   { color: var(--accept); }
+    .card.total .value    { color: var(--accent); }
+
+    /* ── Toolbar ── */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .filter-group {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .filter-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .chip {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .chip.active, .chip:hover {
+      border-color: var(--snyk-purple);
+      color: var(--text);
+    }
+
+    .chip.critical.active { border-color: var(--critical); color: var(--critical); }
+    .chip.high.active     { border-color: var(--high); color: var(--high); }
+    .chip.medium.active   { border-color: var(--medium); color: var(--medium); }
+    .chip.low.active      { border-color: var(--low); color: var(--low); }
+
+    .spacer { flex: 1; }
+
+    #search {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      padding: 6px 12px;
+      font-size: 13px;
+      width: 220px;
+      outline: none;
+    }
+
+    #search:focus { border-color: var(--snyk-purple); }
+
+    /* ── Findings Table ── */
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead {
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      padding: 10px 14px;
+      text-align: left;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    tr:hover td { background: var(--surface2); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge.critical { background: rgba(248,81,73,0.15); color: var(--critical); }
+    .badge.high     { background: rgba(227,112,46,0.15); color: var(--high); }
+    .badge.medium   { background: rgba(210,153,34,0.15); color: var(--medium); }
+    .badge.low      { background: rgba(63,185,80,0.15); color: var(--low); }
+    .badge.info     { background: rgba(88,166,255,0.12); color: var(--info); }
+
+    .badge.block  { background: rgba(248,81,73,0.12); color: var(--block); }
+    .badge.warn   { background: rgba(210,153,34,0.12); color: var(--warn); }
+    .badge.accept { background: rgba(63,185,80,0.12); color: var(--accept); }
+
+    .badge.oss       { background: rgba(77,157,224,0.12); color: var(--accent); }
+    .badge.code      { background: rgba(130,80,223,0.12); color: var(--snyk-purple); }
+    .badge.iac       { background: rgba(63,185,80,0.12); color: var(--low); }
+    .badge.container { background: rgba(210,153,34,0.12); color: var(--medium); }
+
+    .risk-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 90px;
+    }
+
+    .risk-bar {
+      flex: 1;
+      height: 6px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .risk-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.3s;
+    }
+
+    .risk-score-text {
+      font-size: 12px;
+      font-weight: 600;
+      width: 32px;
+      text-align: right;
+    }
+
+    .fix-tag {
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-weight: 500;
+    }
+
+    .fix-yes { background: rgba(63,185,80,0.15); color: var(--low); }
+    .fix-no  { background: rgba(248,81,73,0.10); color: var(--muted); }
+
+    .title-cell { max-width: 260px; }
+    .title-text {
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 240px;
+    }
+
+    .sub-text {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 240px;
+    }
+
+    /* ── Downloads ── */
+    .downloads {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-top: 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .downloads-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-right: 8px;
+    }
+
+    /* ── States ── */
+    .empty-state {
+      padding: 60px 24px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+    .empty-state h3 { color: var(--text); margin-bottom: 8px; }
+
+    .loading {
+      padding: 40px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .spinner {
+      width: 32px;
+      height: 32px;
+      border: 3px solid var(--border);
+      border-top-color: var(--snyk-purple);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 12px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Detail drawer ── */
+    .drawer-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 200;
+    }
+
+    .drawer-overlay.open { display: block; }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 460px;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      z-index: 201;
+      overflow-y: auto;
+      transform: translateX(100%);
+      transition: transform 0.25s ease;
+      padding: 24px;
+    }
+
+    .drawer.open { transform: translateX(0); }
+
+    .drawer h2 {
+      font-size: 16px;
+      margin-bottom: 16px;
+      padding-right: 32px;
+    }
+
+    .drawer-close {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    .detail-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      align-items: flex-start;
+    }
+
+    .detail-key {
+      font-size: 12px;
+      color: var(--muted);
+      min-width: 110px;
+      padding-top: 2px;
+    }
+
+    .detail-val {
+      font-size: 13px;
+      word-break: break-word;
+    }
+
+    .detail-section {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-top: 12px;
+    }
+
+    .detail-section h4 {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .detail-section p { font-size: 13px; line-height: 1.6; }
+
+    code {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    Snyk Signal
+  </div>
+  <div class="header-right">
+    <span class="project-label" id="project-name">Loading…</span>
+    <span id="scan-time"></span>
+    <button class="btn btn-outline btn-sm" onclick="refreshData()">↻ Refresh</button>
+    <button class="btn btn-sm" onclick="triggerScan()">▶ Run Scan</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Summary cards -->
+  <div class="cards" id="cards">
+    <div class="card total"><div class="value" id="c-total">—</div><div class="label">Total</div></div>
+    <div class="card critical"><div class="value" id="c-critical">—</div><div class="label">Critical</div></div>
+    <div class="card high"><div class="value" id="c-high">—</div><div class="label">High</div></div>
+    <div class="card medium"><div class="value" id="c-medium">—</div><div class="label">Medium</div></div>
+    <div class="card low"><div class="value" id="c-low">—</div><div class="label">Low</div></div>
+    <div class="card block"><div class="value" id="c-block">—</div><div class="label">🔴 Block</div></div>
+    <div class="card warn"><div class="value" id="c-warn">—</div><div class="label">🟡 Warn</div></div>
+    <div class="card accept"><div class="value" id="c-accept">—</div><div class="label">🟢 Accept</div></div>
+  </div>
+
+  <!-- Filters -->
+  <div class="toolbar">
+    <span class="filter-label">Severity:</span>
+    <div class="filter-group" id="sev-filters">
+      <span class="chip active" data-sev="">All</span>
+      <span class="chip critical" data-sev="critical">Critical</span>
+      <span class="chip high" data-sev="high">High</span>
+      <span class="chip medium" data-sev="medium">Medium</span>
+      <span class="chip low" data-sev="low">Low</span>
+    </div>
+    <span class="filter-label" style="margin-left:12px">Decision:</span>
+    <div class="filter-group" id="dec-filters">
+      <span class="chip active" data-dec="">All</span>
+      <span class="chip" data-dec="block">🔴 Block</span>
+      <span class="chip" data-dec="warn">🟡 Warn</span>
+      <span class="chip" data-dec="accept">🟢 Accept</span>
+    </div>
+    <div class="spacer"></div>
+    <input id="search" type="text" placeholder="Search findings…" oninput="renderTable()" />
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap">
+    <div id="table-container">
+      <div class="loading"><div class="spinner"></div>Loading findings…</div>
+    </div>
+  </div>
+
+  <!-- Downloads -->
+  <div class="downloads">
+    <span class="downloads-label">📄 Download Reports:</span>
+    <a href="/api/download/triage.md"><button class="btn btn-outline btn-sm">Triage Report (.md)</button></a>
+    <a href="/api/download/exec_summary.md"><button class="btn btn-outline btn-sm">Executive Summary (.md)</button></a>
+    <a href="/api/download/findings.json"><button class="btn btn-outline btn-sm">Findings (.json)</button></a>
+    <a href="/api/download/summary.json"><button class="btn btn-outline btn-sm">Summary (.json)</button></a>
+  </div>
+
+</div>
+
+<!-- Detail drawer -->
+<div class="drawer-overlay" id="overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <button class="drawer-close" onclick="closeDrawer()">✕</button>
+  <div id="drawer-content"></div>
+</div>
+
+<script>
+let allFindings = [];
+let activeSev = "";
+let activeDec = "";
+
+async function loadData() {
+  try {
+    const res = await fetch("/api/report?project=demo");
+    if (!res.ok) throw new Error(await res.text());
+    const data = await res.json();
+
+    allFindings = data.findings || [];
+    const s = data.summary;
+    const project = data.project_name;
+    const scannedAt = data.scanned_at;
+
+    document.getElementById("project-name").textContent = project;
+    document.getElementById("scan-time").textContent =
+      scannedAt ? "Scanned: " + new Date(scannedAt).toLocaleString() : "";
+
+    document.getElementById("c-total").textContent = s.total;
+    document.getElementById("c-critical").textContent = s.critical;
+    document.getElementById("c-high").textContent = s.high;
+    document.getElementById("c-medium").textContent = s.medium;
+    document.getElementById("c-low").textContent = s.low;
+    document.getElementById("c-block").textContent = s.blocked;
+    document.getElementById("c-warn").textContent = s.warned;
+    document.getElementById("c-accept").textContent = s.accepted;
+
+    renderTable();
+  } catch (e) {
+    document.getElementById("table-container").innerHTML =
+      `<div class="empty-state"><div class="icon">⚠️</div><h3>Could not load findings</h3><p>${e.message}</p></div>`;
+  }
+}
+
+function refreshData() { loadData(); }
+
+async function triggerScan() {
+  const btn = document.querySelector("button[onclick='triggerScan()']");
+  btn.disabled = true;
+  btn.textContent = "Scanning…";
+  try {
+    await fetch("/api/report?project=demo");
+    await loadData();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "▶ Run Scan";
+  }
+}
+
+function riskColor(score) {
+  if (score >= 70) return "var(--critical)";
+  if (score >= 50) return "var(--high)";
+  if (score >= 30) return "var(--medium)";
+  return "var(--low)";
+}
+
+function renderTable() {
+  const query = document.getElementById("search").value.toLowerCase();
+  let filtered = allFindings;
+
+  if (activeSev) filtered = filtered.filter(f => f.severity === activeSev);
+  if (activeDec) filtered = filtered.filter(f => f.policy_decision === activeDec);
+  if (query) {
+    filtered = filtered.filter(f =>
+      (f.title || "").toLowerCase().includes(query) ||
+      (f.package_or_rule || "").toLowerCase().includes(query) ||
+      (f.file_path || "").toLowerCase().includes(query)
+    );
+  }
+
+  if (filtered.length === 0) {
+    document.getElementById("table-container").innerHTML =
+      `<div class="empty-state"><div class="icon">🎉</div><h3>No findings match your filters</h3><p>Try adjusting the filters above.</p></div>`;
+    return;
+  }
+
+  const scanTypeLabel = { "open-source": "OSS", "code": "Code", "iac": "IaC", "container": "Container" };
+
+  const rows = filtered.map((f, i) => {
+    const fill = riskColor(f.risk_score);
+    const fixTag = f.fix_available
+      ? `<span class="fix-tag fix-yes">✔ Fix available</span>`
+      : `<span class="fix-tag fix-no">No fix</span>`;
+    const cves = (f.cve || []).slice(0, 2).map(c => `<code>${c}</code>`).join(" ");
+    const typeKey = f.scan_type === "open-source" ? "oss" : f.scan_type;
+
+    return `<tr style="cursor:pointer" onclick="openDrawer(${i + allFindings.indexOf(f)})">
+      <td>
+        <div class="risk-bar-wrap">
+          <div class="risk-bar"><div class="risk-fill" style="width:${f.risk_score}%;background:${fill}"></div></div>
+          <span class="risk-score-text" style="color:${fill}">${f.risk_score}</span>
+        </div>
+      </td>
+      <td><span class="badge ${f.severity}">${f.severity.toUpperCase()}</span></td>
+      <td><span class="badge ${f.policy_decision}">${f.policy_decision.toUpperCase()}</span></td>
+      <td class="title-cell">
+        <div class="title-text">${escHtml(f.title)}</div>
+        <div class="sub-text">${escHtml(f.package_or_rule || "")}</div>
+      </td>
+      <td><span class="badge ${typeKey}">${scanTypeLabel[f.scan_type] || f.scan_type}</span></td>
+      <td>${fixTag} ${cves}</td>
+      <td class="sub-text">${f.file_path ? `<code>${escHtml(f.file_path)}</code>` : "—"}</td>
+    </tr>`;
+  });
+
+  document.getElementById("table-container").innerHTML = `
+    <table>
+      <thead><tr>
+        <th>Risk Score</th>
+        <th>Severity</th>
+        <th>Decision</th>
+        <th>Finding</th>
+        <th>Type</th>
+        <th>Fix</th>
+        <th>Location</th>
+      </tr></thead>
+      <tbody>${rows.join("")}</tbody>
+    </table>`;
+}
+
+function openDrawer(idx) {
+  const f = allFindings[idx];
+  if (!f) return;
+
+  const fill = riskColor(f.risk_score);
+  const cves = (f.cve || []).map(c => `<code>${c}</code>`).join(" ") || "—";
+  const lineInfo = f.file_path
+    ? `<code>${escHtml(f.file_path)}</code>${f.line_number ? ` line ${f.line_number}` : ""}`
+    : "—";
+
+  document.getElementById("drawer-content").innerHTML = `
+    <span class="badge ${f.severity}" style="margin-bottom:8px">${f.severity.toUpperCase()}</span>
+    <span class="badge ${f.policy_decision}" style="margin-left:6px;margin-bottom:8px">${f.policy_decision.toUpperCase()}</span>
+    <h2>${escHtml(f.title)}</h2>
+    <div class="detail-row">
+      <span class="detail-key">Risk Score</span>
+      <span class="detail-val" style="color:${fill};font-weight:700">${f.risk_score} / 100</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-key">Scan Type</span>
+      <span class="detail-val">${f.scan_type}</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-key">Package / Rule</span>
+      <span class="detail-val"><code>${escHtml(f.package_or_rule || "—")}</code></span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-key">Location</span>
+      <span class="detail-val">${lineInfo}</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-key">CVEs</span>
+      <span class="detail-val">${cves}</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-key">CVSS Score</span>
+      <span class="detail-val">${f.cvss_score !== null && f.cvss_score !== undefined ? f.cvss_score : "—"}</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-key">Exploit Maturity</span>
+      <span class="detail-val">${f.exploit_maturity || "—"}</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-key">Fix Available</span>
+      <span class="detail-val">${f.fix_available ? "✅ Yes" + (f.fix_version ? " → <code>" + escHtml(f.fix_version) + "</code>" : "") : "❌ No"}</span>
+    </div>
+    ${f.description ? `<div class="detail-section"><h4>Description</h4><p>${escHtml(f.description)}</p></div>` : ""}
+    ${f.remediation ? `<div class="detail-section"><h4>Remediation</h4><p>${escHtml(f.remediation)}</p></div>` : ""}
+  `;
+
+  document.getElementById("overlay").classList.add("open");
+  document.getElementById("drawer").classList.add("open");
+}
+
+function closeDrawer() {
+  document.getElementById("overlay").classList.remove("open");
+  document.getElementById("drawer").classList.remove("open");
+}
+
+function escHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+// Filter chips
+document.querySelectorAll("[data-sev]").forEach(chip => {
+  chip.addEventListener("click", () => {
+    document.querySelectorAll("[data-sev]").forEach(c => c.classList.remove("active"));
+    chip.classList.add("active");
+    activeSev = chip.dataset.sev;
+    renderTable();
+  });
+});
+
+document.querySelectorAll("[data-dec]").forEach(chip => {
+  chip.addEventListener("click", () => {
+    document.querySelectorAll("[data-dec]").forEach(c => c.classList.remove("active"));
+    chip.classList.add("active");
+    activeDec = chip.dataset.dec;
+    renderTable();
+  });
+});
+
+loadData();
+</script>
+</body>
+</html>
